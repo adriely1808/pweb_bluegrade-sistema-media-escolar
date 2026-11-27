@@ -1,0 +1,122 @@
+<header class="topo">
+  <h1>BlueGrade</h1>
+  <p>Sistema de média escolar</p>
+</header>
+
+<main class="conteudo">
+  <section class="card">
+    <h2>Calcular média</h2>
+
+    <form (ngSubmit)="calcular()" novalidate>
+      <label class="campo">
+        <span>Nome do aluno</span>
+        <input type="text" name="nome" [(ngModel)]="nome" placeholder="Ex.: Maria Souza" autocomplete="off" />
+      </label>
+
+      <div class="notas">
+        @for (b of bimestres; track b; let i = $index) {
+          <label class="campo">
+            <span>{{ b }}º bimestre</span>
+            <input
+              type="number"
+              [name]="'nota' + i"
+              [(ngModel)]="notas[i]"
+              [min]="notaMinima"
+              [max]="notaMaxima"
+              step="0.1"
+              inputmode="decimal"
+              placeholder="0 a 10"
+            />
+          </label>
+        }
+      </div>
+
+      <label class="campo">
+        <span>Nota da recuperação <small>(opcional, só vale para quem ficar em recuperação)</small></span>
+        <input
+          type="number"
+          name="recuperacao"
+          [(ngModel)]="notaRecuperacao"
+          [min]="notaMinima"
+          [max]="notaMaxima"
+          step="0.1"
+          inputmode="decimal"
+          placeholder="0 a 10"
+        />
+      </label>
+
+      @if (erro()) {
+        <p class="erro" role="alert">{{ erro() }}</p>
+      }
+
+      <div class="acoes">
+        <button type="submit" class="primario">Calcular</button>
+        <button type="button" class="secundario" (click)="limpar()">Limpar</button>
+      </div>
+    </form>
+
+    @if (alunoAtual(); as a) {
+      <div class="resultado {{ classe(a.resultado.situacao) }}" aria-live="polite">
+        <p class="rotulo">{{ a.nome }}</p>
+        <p class="media">{{ formatar(a.resultado.media) }}</p>
+        <p class="detalhe">média dos bimestres</p>
+        @if (a.resultado.mediaFinal !== null) {
+          <p class="detalhe">
+            média final após recuperação: <strong>{{ formatar(a.resultado.mediaFinal) }}</strong>
+          </p>
+        }
+        <p class="situacao">{{ a.resultado.situacao }}</p>
+        @if (a.resultado.situacao === 'Recuperação') {
+          <p class="detalhe">Informe a nota da recuperação e calcule de novo.</p>
+        }
+      </div>
+    }
+
+    <p class="regras">
+      <strong>Regras:</strong> média aritmética dos {{ bimestres.length }} bimestres.
+      Aprovado com média ≥ {{ mediaAprovacao }}; recuperação de {{ mediaRecuperacao }} até
+      {{ mediaAprovacao }}; reprovado abaixo de {{ mediaRecuperacao }}. Na recuperação, média final =
+      (média + nota da recuperação) ÷ 2, e o aluno é aprovado com média final ≥ {{ mediaFinalMinima }}.
+    </p>
+  </section>
+
+  @if (alunos().length > 0) {
+    <section class="card">
+      <h2>Alunos calculados</h2>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Aluno</th>
+              @for (b of bimestres; track b) {
+                <th>{{ b }}º</th>
+              }
+              <th>Média</th>
+              <th>Rec.</th>
+              <th>Final</th>
+              <th>Situação</th>
+              <th><span class="sr-only">Remover</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of alunos(); track a) {
+              <tr>
+                <td>{{ a.nome }}</td>
+                @for (n of a.notas; track $index) {
+                  <td>{{ formatar(n) }}</td>
+                }
+                <td>{{ formatar(a.resultado.media) }}</td>
+                <td>{{ a.notaRecuperacao !== null ? formatar(a.notaRecuperacao) : '—' }}</td>
+                <td>{{ a.resultado.mediaFinal !== null ? formatar(a.resultado.mediaFinal) : '—' }}</td>
+                <td><span class="selo {{ classe(a.resultado.situacao) }}">{{ a.resultado.situacao }}</span></td>
+                <td>
+                  <button type="button" class="remover" (click)="remover(a)" [attr.aria-label]="'Remover ' + a.nome">×</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>
